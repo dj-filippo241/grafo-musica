@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>24.700 brani</title>
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:#000;color:#fff;overflow:hidden;font:12px/1.5 Monaco,Menlo,Consolas,"DejaVu Sans Mono",monospace;-webkit-font-smoothing:none}
+canvas{position:fixed;inset:0;width:100vw;height:100vh;image-rendering:pixelated;cursor:crosshair;touch-action:none}
+canvas.presa{cursor:grabbing}
+button,input{font:inherit;color:inherit;background:#000;border:0;border-radius:0;outline-offset:2px}
+button{cursor:pointer;padding:3px 8px;text-align:left}
+button:hover,button[aria-pressed=true]{background:#fff;color:#000}
+:focus-visible{outline:1px solid #fff}
+#viste{position:fixed;left:16px;top:16px;display:grid;border:1px solid #fff}
+#cerca{position:fixed;left:16px;bottom:16px;width:264px;border:1px solid #fff}
+#cerca input{width:100%;padding:6px 8px;outline:0}
+#cerca input::placeholder{color:#fff;opacity:.6}
+#esiti{display:grid;max-height:44vh;overflow:auto}#esiti:not(:empty){border-bottom:1px solid #fff}
+#esiti button span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#esiti button span:last-child{max-width:45%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:none}#esiti button{display:flex;justify-content:space-between;gap:12px}#esiti button[aria-selected=true]{background:#fff;color:#000}
+.barra{position:fixed;left:296px;bottom:16px;display:flex;border:1px solid #fff}.barra[hidden]{display:none}
+.barra span,.barra button{padding:5px 8px}
+#scheda{position:fixed;right:16px;top:16px;width:320px;max-height:calc(100vh - 32px);overflow:auto;background:#000;border:1px solid #fff;padding:12px;scrollbar-width:thin;scrollbar-color:#fff #000}
+#scheda[hidden]{display:none}
+#scheda h1{font-size:20px;line-height:1.2;font-weight:400;overflow-wrap:anywhere;padding-right:28px}
+#scheda h2{font-size:12px;font-weight:400;margin:14px 0 4px;padding-top:6px;border-top:1px dotted #fff}
+#scheda .x{position:sticky;float:right;top:0;border:1px solid #fff;padding:0 7px}
+#scheda .l button{padding:0 2px;margin:0 6px 0 -2px;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+#scheda li{list-style:none;display:grid;grid-template-columns:40px 1fr;padding:1px 0;overflow-wrap:anywhere}
+#scheda ul{padding:0}summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:none}summary:hover{background:#fff;color:#000}#scheda details button,#scheda details p{display:block;padding:0 0 0 10px}#scheda details{padding-bottom:0}#scheda details[open]{padding-bottom:6px;border-left:1px solid #fff;padding-left:6px;margin-left:-7px}#scheda a{color:#fff;text-underline-offset:3px}#scheda a:hover{background:#fff;color:#000}
+@media(max-width:760px){#viste{left:8px;top:8px}#cerca{left:8px;bottom:8px;width:calc(100vw - 16px)}#soglia{display:none}#mano{left:auto;right:8px;top:8px;bottom:auto;flex-direction:column}#scheda{left:8px;right:8px;width:auto;top:auto;bottom:48px;max-height:42vh}}
+</style></head><body>
+<canvas id="c" aria-label="Grafo della musica"></canvas>
+<nav id="viste" aria-label="Viste"></nav>
+<div id="cerca"><div id="esiti" role="listbox"></div><input id="q" type="search" placeholder="cerca" aria-label="Cerca brano, artista, etichetta, studio, stile" autocomplete="off" spellcheck="false"></div>
+<div id="soglia" class="barra"></div><div id="mano" class="barra" hidden></div>
+<aside id="scheda" hidden></aside>
+<script src="grafo.js"></script>
+<script>
+const $=s=>document.querySelector(s),cv=$('#c'),X=cv.getContext('2d'),E=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e}
+const VISTE=[['etichette','artisti ed etichette'],['persone','chi ha lavorato con chi'],['studio','chi ha inciso la lacca, fatto il master, fatto il mix'],['stili','stili che stanno insieme'],['brani','un punto per ogni brano']]
+// ---- nodi di ogni vista. tipo: a artista, l etichetta, i incisore, s stile
+const MONDI=G.viste.map((v,k)=>{
+  const no=[],ix={};const met=(t,i,d,x,y,r)=>{ix[t+i]=no.length;no.push({t,i,d,x,y,r,f:d.f,vi:[],pe:[]})}
+  v.a.forEach(([i,x,y])=>met('a',i,G.arts[i],x,y,.7+Math.sqrt(G.arts[i].b)*.55))
+  const S=[[G.labs,'l'],0,[G.inc,'i'],[G.sts,'s'],0][k]
+  if(S)v.q.forEach(([x,y],i)=>met(S[1],i,S[0][i],x,y,k==0?1.5:k==2?1.8+Math.sqrt(S[0][i].b)*1.5:1.5+Math.sqrt(S[0][i].b)*.4))
+  const li=[],L=(a,b,w,tp)=>{const p=ix[a],q=ix[b];if(p==null||q==null)return;li.push([p,q,w,tp]);no[p].vi.push(q);no[q].vi.push(p);no[p].pe.push(w);no[q].pe.push(w)}
+  if(k==0)G.e1.forEach(([a,b,w])=>L('a'+a,'l'+b,w));if(k==1)G.e2.forEach(([a,b,w,c])=>L('a'+a,'a'+b,c));if(k==2)G.e4.forEach(([a,b,w,t])=>{L('a'+a,'i'+b,w,t);const p=no[ix['i'+b]],q=no[ix['a'+a]];(p.ti??={})['a'+a]=t;(q.ti??={})['i'+b]=t;p.tt|=t;q.tt|=t});if(k==3)G.e3.forEach(([a,b,w])=>L('s'+a,'s'+b,w))
+  if(k==0)no.forEach(n=>{if(n.t=='l')n.r=1.3+Math.sqrt(n.vi.length)*.75})
+  if(k==4)no.forEach(n=>{n.br=[];n.d.d.forEach((q,j)=>q[5].forEach(s=>n.br.push([s,j])));n.r=1+1.9*Math.sqrt(n.br.length);n.pt=n.br.map((_,j)=>{const a=j*2.399963,r=1.9*Math.sqrt(j+.35);return[Math.cos(a)*r,Math.sin(a)*r]})})
+  const xs=no.filter(n=>n.f!=9),B=[Math.min(...xs.map(n=>n.x)),Math.max(...xs.map(n=>n.x)),Math.min(...xs.map(n=>n.y)),Math.max(...xs.map(n=>n.y))]
+  no.forEach(n=>n.p=n.vi.length*2+n.d.b*.25+(n.t=='a'?0:4));const ord=[...no.keys()].sort((a,b)=>no[b].p-no[a].p)
+  return{no,ix,li,B,ord,c:v.c}})
+let V=0,M=MONDI[0],W,H,z=1,ox=0,oy=0,sopra=-1,scelto=-1,famS=-1,punto=-1,minimo=1,sporco=false
+const g=E('canvas').getContext('2d',{willReadFrequently:true}),t=E('canvas').getContext('2d',{willReadFrequently:true}),BAY=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>(v+.5)*16)
+const FONT='Monaco,Menlo,Consolas,monospace'
+function misura(){W=innerWidth;H=innerHeight;for(const c of[cv,g.canvas,t.canvas]){c.width=W;c.height=H}sporco=true}
+function inquadra(){const[a,b,c,d]=M.B,s=W<760?0:1,l=s*170,m=s*40;z=Math.min((W-l*2+s*100)/(b-a),(H-m*2)/(d-c))*.97;ox=W/2-(a+b)/2*z;oy=H/2-(c+d)/2*z;sporco=true}
+let mano=3;const passa=(n,m)=>V!=2||n.ti[m.t+m.i]&mano,vicini=n=>n.vi.filter(j=>passa(n,M.no[j]))
+const vedo=n=>V==2&&!(n.tt&mano)?false:n.t!='a'||n.d.b>=minimo||(minimo==1&&n.d.v)
+const px=n=>[Math.round(n.x*z+ox),Math.round(n.y*z+oy)],rag=n=>V==4?n.r*z:Math.max(.5,n.r*Math.min(z,3.2)**.75)
+function segno(c,n,x,y,r,pieno){r=Math.round(r*2)/2
+  if(n.t=='a'){if(r<=1)c.fillRect(x,y,r<=.5?1:2,r<=.5?1:2);else{c.beginPath();c.arc(x+.5,y+.5,r,0,7);c.fill()}
+    if(n.d.v&&r>=3&&pieno){c.globalCompositeOperation='destination-out';c.beginPath();c.arc(x+.5,y+.5,Math.max(1,r*.28),0,7);c.fill();c.globalCompositeOperation='source-over'}}
+  else if(n.t=='i'){r=Math.round(r);c.beginPath();for(let k=r;k>0;k-=3){c.moveTo(x+k+.5,y+.5);c.arc(x+.5,y+.5,k,0,7)}c.lineWidth=1;c.stroke();c.fillRect(x-1,y-1,3,3)}
+  else{r=Math.round(r);c.fillRect(x-r,y-r,2*r+1,2*r+1);if(r>1&&pieno){g.fillStyle='#000';g.fillRect(x-r+1,y-r+1,2*r-1,2*r-1);c.clearRect(x-r+1,y-r+1,2*r-1,2*r-1)}}}
+// la vista dei brani: punti a spirale, un artista per spirale; i brani di uno stesso disco stanno vicini
+function disegnaBrani(scrivi){const no=M.no,F=sopra>=0?sopra:scelto,s=Math.max(1,Math.round(z*.95)),q=s>>1
+  no.forEach((n,i)=>{if(!vedo(n))return;const X0=n.x*z+ox,Y0=n.y*z+oy,R=n.r*z+4;if(X0+R<0||Y0+R<0||X0-R>W||Y0-R>H)return
+    const piu=i==F||famS>=0&&n.f==famS,giu=!piu&&(F>=0||famS>=0),c=giu?g:t;c.fillStyle=giu?'rgba(255,255,255,.42)':'#fff'
+    n.pt.forEach(([x,y])=>c.fillRect(Math.round(X0+x*z)-q,Math.round(Y0+y*z)-q,s,s))
+    if(i==F&&punto>=0){const[x,y]=n.pt[punto],u=Math.round(X0+x*z),w=Math.round(Y0+y*z),D=n.br[punto][1];t.strokeStyle='#fff';t.lineWidth=1;t.strokeRect(u-q-2.5,w-q-2.5,s+5,s+5);const d=n.d.d[D];scrivi(n.br[punto][0],u+q+9,w+5,14,'l',1,1);scrivi(n.d.n+' · '+d[0]+(d[1]?' · '+d[1]:''),u+q+9,w+22,11,'l',0,1)}})
+  if(F>=0&&punto<0){const n=no[F];scrivi(n.d.n,n.x*z+ox,n.y*z+oy-n.r*z-6,14,'c',1,1)}
+  if(z>7){for(const i of M.ord){const n=no[i];if(!vedo(n)||(F>=0&&i!=F))continue;const X0=n.x*z+ox,Y0=n.y*z+oy;if(X0+n.r*z<0||Y0+n.r*z<0||X0-n.r*z>W||Y0-n.r*z>H)continue;n.pt.forEach(([x,y],j)=>{const u=X0+x*z,w=Y0+y*z;if(u>0&&w>0&&u<W&&w<H)scrivi(n.br[j][0].slice(0,34),u+s,w+4,11,'l')})}}}
+function disegna(){
+  const F=sopra>=0?sopra:scelto,A=F>=0&&V!=4?new Set([F,...vicini(M.no[F])]):null,no=M.no
+  g.globalCompositeOperation='source-over';g.fillStyle='#000';g.fillRect(0,0,W,H);t.clearRect(0,0,W,H);t.fillStyle=t.strokeStyle='#fff'
+  // territori: il retino si addensa dove c'è più musica
+  g.globalCompositeOperation='lighter'
+  if(V!=4)M.c.forEach((c,f)=>{if(!c||f==9)return;const x=c[0]*z+ox,y=c[1]*z+oy,r=Math.max(50,c[2]*1.5)*z,o=g.createRadialGradient(x,y,0,x,y,r),v=(A?.08:famS==f?.34:.17);o.addColorStop(0,`rgba(255,255,255,${v})`);o.addColorStop(.55,`rgba(255,255,255,${v*.55})`);o.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=o;g.fillRect(x-r,y-r,2*r,2*r)})
+  // legami
+  g.lineWidth=1;const a0=V==0?.1:V==1?.2:V==2?.22:.34;g.strokeStyle=`rgba(255,255,255,${A?a0*.4:a0})`;g.beginPath()
+  for(const[a,b,,tp]of M.li){if(V==2&&!(tp&mano))continue;const p=no[a],q=no[b];if(!vedo(p)||!vedo(q))continue;if(famS>=0&&p.f!=famS&&q.f!=famS)continue;const[x,y]=px(p),[u,w]=px(q);if(Math.max(x,u)<0||Math.min(x,u)>W||Math.max(y,w)<0||Math.min(y,w)>H)continue;g.moveTo(x+.5,y+.5);g.lineTo(u+.5,w+.5)}g.stroke()
+  g.globalCompositeOperation='source-over'
+  const spento=n=>A||(famS>=0&&n.f!=famS)
+  if(V!=4)no.forEach((n,i)=>{if(!vedo(n)||(A&&A.has(i)))return;const[x,y]=px(n);if(x<-40||y<-40||x>W+40||y>H+40)return
+    const r=rag(n);if(spento(n)){g.fillStyle=g.strokeStyle='rgba(255,255,255,.3)';segno(g,n,x,y,r)}else if(n.f==9&&n.t=='a'&&!n.vi.length){g.fillStyle='rgba(255,255,255,.5)';segno(g,n,x,y,r)}
+    else segno(t,n,x,y,r,1)})
+  // scritte: si mettono in ordine di importanza e non si sovrappongono mai
+  const S=[],scrivi=(s,x,y,h,al,nero,forza)=>{t.font=h+'px '+FONT;const w=Math.ceil(t.measureText(s).width);if(al=='c')x-=w/2;x=Math.round(x);y=Math.round(y);const b=[x-3,y-h,x+w+3,y+4];if(!forza&&S.some(q=>q[0]<b[2]&&q[2]>b[0]&&q[1]<b[3]&&q[3]>b[1]))return false;S.push(b);if(b[0]>W||b[2]<0||b[1]>H||b[3]<0)return true
+    BUCHI.push(b);if(nero){t.fillRect(b[0],b[1],b[2]-b[0],b[3]-b[1]);t.globalCompositeOperation='destination-out';t.fillText(s,x,y);t.globalCompositeOperation='source-over'}else{t.clearRect(b[0],b[1],b[2]-b[0],b[3]-b[1]);t.fillText(s,x,y)}return true}
+  const BUCHI=[]
+  if(V==4)disegnaBrani(scrivi)
+  if(A){t.lineWidth=1;const o=no[F],[x,y]=px(o);if(!vedo(o))A.delete(F)
+    o.vi.forEach((q,k)=>{const n=no[q];if(!vedo(n)||!passa(o,n))return;const[u,w]=px(n);t.setLineDash(V==0&&!o.pe[k]?[1,3]:[]);t.beginPath();t.moveTo(x+.5,y+.5);t.lineTo(u+.5,w+.5);t.stroke()});t.setLineDash([])
+    for(const i of A){const n=no[i];if(!vedo(n))continue;const[u,w]=px(n),r=Math.max(i==F?4:2.5,rag(n));t.clearRect(u-r-1,w-r-1,2*r+3,2*r+3);segno(t,n,u,w,r,1)}
+    const r=Math.max(4,rag(o));scrivi(o.d.n,x+r+6,y+5,14,'l',1,1);[...A].filter(i=>i!=F&&vedo(no[i])).sort((a,b)=>no[b].p-no[a].p).forEach(i=>{const n=no[i],[u,w]=px(n),q=Math.max(3,rag(n));scrivi(n.d.n,u+q+5,w+4,11,'l')||scrivi(n.d.n,u-q-5-n.d.n.length*7,w+4,11,'l')})}
+  else{
+    if(V!=3)M.c.forEach((c,f)=>{if(c&&f!=9&&!(V==4&&(F>=0||z>7)))scrivi(G.fam[f],c[0]*z+ox,c[1]*z+oy+5,W<760?11:15,'c',1,1)})
+    const quanti=V==3?400:V==2?Math.round((mano==3?40:26)*z*z):Math.round(z<1.5?0:22*z*z);let k=0
+    if(!(V==4&&(F>=0||z>7)))for(const i of M.ord){if(k>=quanti)break;const n=no[i];if(!vedo(n)||(famS>=0&&n.f!=famS))continue;const[x,y]=px(n);if(x<0||y<0||x>W||y>H)continue;const r=rag(n);if(V==3)scrivi(n.d.n,x+r+4,y+4,n.d.b>600?14:11,'l');else scrivi(n.d.n,x+r+4,y+4,n.t=='i'?13:11,'l');k++}}
+  // un solo bit: i grigi diventano retino, il resto è bianco o nero
+  for(const b of BUCHI){g.fillStyle='#000';g.fillRect(b[0],b[1],b[2]-b[0],b[3]-b[1])}
+  const a=g.getImageData(0,0,W,H),d=new Uint32Array(a.data.buffer),e=t.getImageData(0,0,W,H).data
+  for(let y=0,i=0;y<H;y++){const r=(y&3)<<2;for(let x=0;x<W;x++,i++)d[i]=e[i*4+3]>118||(d[i]&255)>BAY[r|(x&3)]?0xffffffff:0xff000000}
+  X.putImageData(a,0,0)}
+(function giro(){if(sporco){sporco=false;disegna()}requestAnimationFrame(giro)})()
+// ---- gesti
+function sotto(x,y,m=9){let b=-1,e=1e9;M.no.forEach((n,i)=>{if(!vedo(n))return;const[u,w]=px(n),d=Math.hypot(u-x,w-y)-rag(n);if(d<m&&d<e){e=d;b=i}});return b}
+function punta(i,x,y){if(V!=4||i<0)return-1;const n=M.no[i],u=(x-ox)/z-n.x,w=(y-oy)/z-n.y;let b=-1,e=9;n.pt.forEach(([a,c],j)=>{const d=(a-u)**2+(c-w)**2;if(d<e){e=d;b=j}});return b}
+function famSotto(x,y){if(V==3||V==4&&(scelto>=0||z>7))return-1;return M.c.findIndex((c,f)=>c&&f!=9&&Math.abs(c[0]*z+ox-x)<G.fam[f].length*4.6&&Math.abs(c[1]*z+oy-y)<11)}
+const dita=new Map();let mosso=0,pinza=0
+cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);dita.set(e.pointerId,[e.clientX,e.clientY]);mosso=0;pinza=0}
+cv.onpointermove=e=>{const p=dita.get(e.pointerId)
+  if(!p){if(e.pointerType=='touch')return;const f=famSotto(e.clientX,e.clientY),i=f>=0&&scelto<0?-1:sotto(e.clientX,e.clientY);const pu=punta(i,e.clientX,e.clientY);if(i!=sopra||f!=famH||pu!=punto&&i>=0){punto=i>=0?pu:scelto>=0?fermo:-1;sopra=i;famH=f;famS=famF>=0?famF:f>=0&&i<0&&scelto<0?f:-1;sporco=true}return}
+  const dx=e.clientX-p[0],dy=e.clientY-p[1];p[0]=e.clientX;p[1]=e.clientY;mosso+=Math.abs(dx)+Math.abs(dy)
+  if(dita.size==2){const[a,b]=[...dita.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinza)zoom((a[0]+b[0])/2,(a[1]+b[1])/2,d/pinza);pinza=d;ox+=dx/2;oy+=dy/2}else{ox+=dx;oy+=dy}
+  if(mosso>4)cv.classList.add('presa');sporco=true}
+let famH=-1,famF=-1,fermo=-1
+cv.onpointerup=cv.onpointercancel=e=>{dita.delete(e.pointerId);cv.classList.remove('presa');pinza=0;if(mosso>4||e.type=='pointercancel')return
+  const f=scelto<0?famSotto(e.clientX,e.clientY):-1;if(f>=0){famF=famF==f?-1:f;famS=famF;sopra=-1;sporco=true;return}
+  const i=sotto(e.clientX,e.clientY,e.pointerType=='touch'?18:9);if(i>=0){fermo=punto=punta(i,e.clientX,e.clientY);scegli(i)}else{famF=famS=-1;chiudi()}}
+cv.onpointerleave=()=>{if(sopra>=0){sopra=-1;sporco=true}}
+function zoom(x,y,k){const n=Math.min(V==4?30:14,Math.max(.25,z*k));k=n/z;ox=x-(x-ox)*k;oy=y-(y-oy)*k;z=n;sporco=true}
+cv.addEventListener('wheel',e=>{e.preventDefault();if(e.ctrlKey||!e.deltaX&&Math.abs(e.deltaY)>=1)zoom(e.clientX,e.clientY,Math.exp(-Math.max(-60,Math.min(60,e.deltaY))*(e.ctrlKey?.012:.004)));else{ox-=e.deltaX;oy-=e.deltaY;sporco=true}},{passive:false})
+cv.ondblclick=()=>inquadra()
+// ---- viste, soglia
+VISTE.forEach(([n,d],k)=>$('#viste').append(E('button',{textContent:n,title:d,onclick:()=>vista(k)})))
+function vista(k,tieni){V=k;M=MONDI[k];sopra=scelto=famS=famF=punto=fermo=-1;if(!tieni)$('#scheda').hidden=true;[...$('#viste').children].forEach((b,i)=>b.setAttribute('aria-pressed',i==k));$('#soglia').hidden=k==2||k==3;$('#mano').hidden=k!=2;inquadra();segna()}
+$('#soglia').append(E('span',{textContent:'brani per artista'}));[1,2,5,10,20].forEach(n=>$('#soglia').append(E('button',{textContent:n==1?'tutti':n+'+',onclick(){minimo=n;soglia()}})))
+const MANI=[['lacca',3],['master',4],['mix',8],['tutti',15]];MANI.forEach(([n,m])=>$('#mano').append(E('button',{textContent:n,onclick(){mani(m)}})))
+function mani(m){mano=m;[...$('#mano').children].forEach((b,i)=>b.setAttribute('aria-pressed',MANI[i][1]==m));sporco=true}
+function soglia(){[...$('#soglia').children].slice(1).forEach((b,i)=>b.setAttribute('aria-pressed',[1,2,5,10,20][i]==minimo));sporco=true}
+function segna(){const n=M.no[scelto];history.replaceState(null,'','#'+VISTE[V][0]+(n?'/'+n.t+'/'+encodeURIComponent(n.d.n):''))}
+// ---- scheda
+const conta=(n,a,b)=>n.toLocaleString('it')+' '+(n==1?a:b)
+function vai(k,ch,pu=-1){if(k!=V)vista(k,1);const i=M.ix[ch];if(i==null)return;if(V==2&&!(M.no[i].tt&mano))mani(15);scegli(i);const n=M.no[i];punto=fermo=pu;if(V==4)z=Math.max(z,Math.min(9,(W>760?300:120)/n.r));ox=(W>760?W/2-120:W/2)-n.x*z;oy=(W>760?H/2:H*.3)-n.y*z;sporco=true}
+function chiudi(){punto=fermo=scelto=sopra=-1;$('#scheda').hidden=true;sporco=true;segna()}
+function lista(tit,v,k){if(!v.length)return[];const m=60,d=E('div',{className:'l'});const riga=x=>E('button',{textContent:x[1],onclick:()=>vai(k,x[0])});d.append(...v.slice(0,m).map(riga));if(v.length>m){const b=E('button',{textContent:'+ '+(v.length-m),onclick(){b.remove();d.append(...v.slice(m).map(riga))}});d.append(b)}return[E('h2',{textContent:tit}),d]}
+const disco=(id,s)=>id?E('a',{href:'https://www.discogs.com/release/'+id,target:'_blank',rel:'noopener',textContent:s}):s
+const indice=(a,t)=>{const m=new Map();a.forEach((x,i)=>{if(!m.has(x.n))m.set(x.n,t+i)});return m},NL=indice(G.labs,'l'),NI=indice(G.inc,'i'),NA=indice(G.arts,'a')
+const PER={};G.e2.forEach(([a,b,w,c])=>{(PER[a]??=[]).push([b,w,c]);(PER[b]??=[]).push([a,w,c])})
+function scegli(i){scelto=i;const n=M.no[i],d=n.d,s=$('#scheda'),u=[];const p=x=>u.push(E('p',{textContent:x}));s.hidden=false
+  const vic=(tp)=>n.vi.map((j,k)=>[M.no[j],n.pe[k]]).filter(q=>q[0].t==tp).sort((a,b)=>b[1]-a[1]||b[0].d.b-a[0].d.b).map(q=>[tp+q[0].i,q[0].d.n])
+  if(n.t=='a'){p([conta(d.b,'brano','brani'),d.y0?(d.y0==d.y1?d.y0:d.y0+'–'+d.y1):0,d.v&&conta(d.v,'vinile in collezione','vinili in collezione')].filter(Boolean).join(' · '));if(d.s.length)p(d.s.join(', '))
+    u.push(...lista('etichette',d.l.filter(l=>NL.has(l)).map(l=>[NL.get(l),l]),0));const r=d.l.filter(l=>!NL.has(l));if(r.length)u.push(E('p',{textContent:(d.l.length>r.length?'e solo sue: ':'etichette: ')+r.join(', ')}))
+    const cat=V==0?n.vi.filter((_,k)=>!n.pe[k]).map(j=>['l'+M.no[j].i,M.no[j].d.n]):[];u.push(...lista('altre etichette dal suo catalogo',cat,0))
+    if(d.c)for(const[tt,m]of[['lacca incisa da',3],['master di',4],['mix di',8]])u.push(...lista(tt,d.c.filter(c=>NI.has(c[0])&&c[1]&m).map(c=>[NI.get(c[0]),c[0]]),2))
+    const w=(PER[n.i]||[]).sort((a,b)=>b[1]-a[1]);for(const[tt,ks]of[['insieme a',['insieme','ospite']],['remix e produzione con',['remix','produzione','missaggio']]])u.push(...lista(tt,w.filter(q=>ks.some(k=>q[2][k])).map(q=>['a'+q[0],G.arts[q[0]].n]),1))
+    u.push(E('h2',{textContent:'dischi'}),E('ul',{},...d.d.map((q,j)=>{const T=[...q[5],...q[6]],nb=T.length;const li=E('li',{},E('span',{textContent:q[1]||'····'}));if(!nb){li.append(E('span',{},disco(q[3],q[0]),' ◉'));return li}
+      const de=E('details',{},E('summary',{textContent:q[0]+(q[4]?' ◉':'')+' · '+nb}));const k0=d.d.slice(0,j).reduce((s,x)=>s+x[5].length,0);de.append(...T.map((s,m)=>m<q[5].length?E('button',{textContent:s,onclick:()=>vai(4,'a'+n.i,k0+m)}):E('p',{textContent:s})));if(q[3])de.append(E('p',{},disco(q[3],'discogs')));li.append(E('span',{},de));return li})))}
+  if(n.t=='l'){p('etichetta · '+conta(d.b,'brano','brani')+(d.y?' · intorno al '+d.y:''));u.push(...lista(conta(n.vi.length,'artista','artisti'),vic('a'),0));if(d.id)u.push(E('h2'),E('a',{href:'https://www.discogs.com/label/'+d.id,target:'_blank',rel:'noopener',textContent:'discogs'}))}
+  if(n.t=='i'){p([d.k&&'lacca: '+conta(d.k,'disco','dischi'),d.m&&'master: '+conta(d.m,'disco','dischi'),d.x&&'mix: '+conta(d.x,'disco','dischi')].filter(Boolean).join(' · '));if(d.w.length)p(d.w.join(', '))
+    const ele=(tit,v)=>{if(v.length)u.push(E('h2',{textContent:tit}),E('ul',{},...v.map(q=>E('li',{},E('span',{textContent:q[3]||'····'}),E('span',{},disco(q[4],q[1]+' – '+q[0]),(q[2]?' · '+q[2]:'')+(q[5]?' ◉':'')+(q[6]&2?' ≈':''))))))}
+    u.push(...lista('per',vic('a'),2));ele('ha inciso la lacca',d.d.filter(q=>q[6]&3));ele('ha fatto il master',d.d.filter(q=>q[6]&4&&!(q[6]&3)));ele('ha fatto il mix',d.d.filter(q=>q[6]&8));u.push(E('h2'));if(d.d.some(q=>q[5]))p('◉ in collezione, su vinile');if(d.d.some(q=>q[6]&2))p('≈ firma letta nel solco')}
+  if(n.t=='s'){p('stile · '+conta(d.b,'brano','brani')+' · '+conta(d.a,'artista','artisti')+(d.y?' · intorno al '+d.y:''));u.push(...lista('sta insieme a',vic('s'),3),...lista('chi ne ha di più',d.t.map(a=>['a'+a,G.arts[a].n]),0))}
+  s.replaceChildren(E('button',{className:'x',textContent:'×',ariaLabel:'Chiudi',onclick:chiudi}),E('h1',{textContent:d.n}),...u);s.scrollTop=0;sporco=true;segna()}
+// ---- cerca
+const pia=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),TUTTI=[...G.inc.map((d,i)=>['i'+i,d,2,[d.k&&'lacca',d.m&&'master',d.x&&'mix'].filter(Boolean).join(' ')]),...G.sts.map((d,i)=>['s'+i,d,3,'stile']),...G.labs.map((d,i)=>['l'+i,d,0,'etichetta']),...G.arts.map((d,i)=>['a'+i,d,0,d.b||''])].map(x=>[...x,pia(x[1].n)]);M=MONDI[4];M.no.forEach(n=>n.br.forEach(([s],j)=>TUTTI.push(['a'+n.i,{n:s,b:0},4,n.d.n,pia(s),j])));M=MONDI[0]
+let sel=0;$('#q').oninput=()=>{const q=pia($('#q').value.trim());sel=0;const r=q?TUTTI.filter(x=>x[4].includes(q)).sort((a,b)=>(b[4]==q)-(a[4]==q)||b[4].startsWith(q)-a[4].startsWith(q)||b[1].b-a[1].b).slice(0,16):[]
+  $('#esiti').replaceChildren(...r.map((x,i)=>E('button',{role:'option',ariaSelected:i==0,onclick(){prendi(x)}},E('span',{textContent:x[1].n}),E('span',{textContent:x[3]}))));$('#esiti').r=r;if(q&&!r.length)$('#esiti').append(E('span',{textContent:'niente con questo nome',style:'padding:3px 8px'}))}
+function prendi(x){if(x[5]!=null){$('#q').value='';$('#esiti').replaceChildren();$('#q').blur();return vai(4,x[0],x[5])}$('#q').value='';$('#esiti').replaceChildren();$('#q').blur();if(x[0][0]=='a'&&x[1].b<minimo){minimo=1;soglia()}vai(x[0][0]=='a'&&M.ix[x[0]]!=null?V:x[2],x[0])}
+$('#q').onkeydown=e=>{const b=[...$('#esiti').children],r=$('#esiti').r||[];if(e.key=='Enter'&&r[sel])prendi(r[sel]);else if(e.key=='ArrowDown'||e.key=='ArrowUp'){e.preventDefault();sel=(sel+(e.key=='ArrowDown'?1:-1)+r.length)%(r.length||1);b.forEach((x,i)=>x.ariaSelected=i==sel)}else if(e.key=='Escape'){$('#q').value='';$('#esiti').replaceChildren();$('#q').blur()}e.stopPropagation()}
+addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey)return;if(e.key>='1'&&e.key<='5')vista(+e.key-1);else if(e.key=='Escape'){famF=famS=-1;chiudi()}else if(e.key=='/'){e.preventDefault();$('#q').focus()}else if(e.key=='0')inquadra();else if(e.key=='+')zoom(W/2,H/2,1.4);else if(e.key=='-')zoom(W/2,H/2,.7)})
+addEventListener('resize',()=>{const a=W,b=H;misura();if(scelto<0)inquadra();else{ox+=(W-a)/2;oy+=(H-b)/2}})
+document.title=G.conti.brani.toLocaleString('it')+' brani';misura();soglia();mani(3)
+{const[v,tp,...n]=location.hash.slice(1).split('/'),k=Math.max(0,VISTE.findIndex(x=>x[0]==v)),nome=decodeURIComponent(n.join('/'));vista(k);if(tp){const i=M.no.findIndex(q=>q.t==tp&&q.d.n==nome);if(i>=0)vai(k,tp+M.no[i].i)}}
+</script></body></html>
