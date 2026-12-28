@@ -121,7 +121,7 @@ const VISTE=[
  {k:'studio',d:'who cut the lacquer, mastered it, mixed it',q:'i',m:[['lacquer',3],['master',4],['mix',8],['all',15]]},
  {k:'grafica',d:'who made the sleeve',q:'g',m:[['all',3],['sleeve',1],['photo',2]]},
  {k:'fabbrica',d:'where the record was pressed, cut and recorded, and who distributed it',q:'f',m:[['pressing',1],['lacquer & master',8],['recording',4],['distribution',2],['all',15]]},
- ...(G.nedd?[{k:'edizioni',d:'records out on several labels, in several countries',q:'n'}]:[]),{k:'stili',d:'styles found on the same records',q:'s'},{k:'luoghi',d:'where the records were pressed, one dot per record: my pressing if the file says which, or the first one'+(G.senzap?'. '+G.senzap[0].toLocaleString('en')+' records ('+G.senzap[1].toLocaleString('en')+' tracks) have no known country':'')},
+ ...(G.nedd?[{k:'edizioni',d:'records out on several labels, in several countries',q:'n'}]:[]),{k:'stili',d:'styles found on the same records',q:'s'},{k:'luoghi',d:'where the records were pressed, one dot per record: my pressing if the file says which, or the first one'+(G.senzap?'. '+G.senzap[0].toLocaleString('en')+' records ('+G.senzap[1].toLocaleString('en')+' tracks) are left out: no country known, or a wide one like Europe':'')},
  {k:'brani',d:'one dot per track: by artist, album, remixer, label, genre, year'},{k:'remix',d:'who remixed whom',q:'r'},{k:'bpm',d:'tempo and key: close means they mix'},{k:'buchi',d:'names on my records that are not in library',q:'b'}]
 VISTE.push({k:'numeri',d:'charts and stats of what you filtered'},{k:'incroci',d:'a grid of any two fields'})
 if(HO)VISTE.push({k:'playlist',d:'which artists you put together',q:'p'})
