@@ -113,4 +113,5 @@ const applica0=applica;applica=function(h,primo){const q=traduci(h),f=[...file(q
   if('higr'.includes(q.t)&&q.t&&credito(q.v)){const i=trova(q.t,q.n.map(dec)),p=q.t=='h'?i:REF[q.t][i];if(p>=0&&!(PE[p].m&bit(q.v))){const k=casaDi(p);if(k&&k!=q.v)return applica('#'+q.h.replace(/^[^/]*/,'people.'+k),primo)}}
   applica0('#'+q.h,primo);barra()}
 const indirizzo0=indirizzo;indirizzo=function(){const r=indirizzo0();if(M.k=='percorso'||!people())return r;const s=M.k==PK.k?slug(TIPI_.find(t=>t[1]==mano)?.[0]||'all'):M.k==BK.k?NL_:M.k,j=r[0].indexOf('/');return['people'+(s=='all'?'':'.'+s)+(j<0?'':r[0].slice(j)),r[1],r[2].split('&').filter(q=>q&&!q.startsWith('mano=')).join('&')]}
+capoH=i=>{const h=PE[i],r=C['p'+(i>>8)]?.p[i&255]?.r||{};return h.a>=0?'a'+h.a:r.i!=null?'i'+r.i:r.g!=null?'g'+r.g:null}
 })()
