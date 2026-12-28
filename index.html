@@ -121,7 +121,7 @@ const VISTE=[
  {k:'studio',d:'who cut the lacquer, mastered it, mixed it',q:'i',m:[['lacquer',3],['master',4],['mix',8],['all',15]]},
  {k:'grafica',d:'who made the sleeve',q:'g',m:[['all',3],['sleeve',1],['photo',2]]},
  {k:'fabbrica',d:'where the record was pressed, cut and recorded, and who distributed it',q:'f',m:[['pressing',1],['lacquer & master',8],['recording',4],['distribution',2],['all',15]]},
- ...(G.nedd?[{k:'edizioni',d:'records out on several labels, in several countries',q:'n'}]:[]),{k:'stili',d:'styles found on the same records',q:'s'},{k:'luoghi',d:'the country the records come out of'},
+ ...(G.nedd?[{k:'edizioni',d:'records out on several labels, in several countries',q:'n'}]:[]),{k:'stili',d:'styles found on the same records',q:'s'},{k:'luoghi',d:'where the records were pressed, one dot per record: my pressing if the file says which, or the first one'+(G.senzap?'. '+G.senzap[0].toLocaleString('en')+' records ('+G.senzap[1].toLocaleString('en')+' tracks) have no known country':'')},
  {k:'brani',d:'one dot per track: by artist, album, remixer, label, genre, year'},{k:'remix',d:'who remixed whom',q:'r'},{k:'bpm',d:'tempo and key: close means they mix'},{k:'buchi',d:'names on my records that are not in library',q:'b'}]
 VISTE.push({k:'numeri',d:'charts and stats of what you filtered'},{k:'incroci',d:'a grid of any two fields'})
 if(HO)VISTE.push({k:'playlist',d:'which artists you put together',q:'p'})
@@ -167,7 +167,7 @@ const DURATE=[[119,'–2 min'],[239,'2–4'],[299,'4–5'],[359,'5–6'],[479,'6
 TINTE.l={n:'length',v:()=>DURATE.map((p,i)=>[p[1],scala(DURATE,i)]),f:x=>scala(DURATE,DURATE.findIndex(p=>G.br[x][12]<=p[0]))}
 TINTE.h={n:'rarity',v:()=>[...RARI.map((p,i)=>[p[1],scala(RARI,RARI.length-1-i)]),['unknown',GRI_]],f:x=>{const b=G.br[x],h=G.arts[b[1]].d[b[2]][7];return h?scala(RARI,RARI.length-1-RARI.findIndex(p=>h<=p[0])):GRI_}}
 const ANNATE=['etichette','remix','buchi','edizioni','playlist'],SCELTE={},dove_=()=>M.k=='brani'?'brani.'+M.o:M.k,schema=()=>SCELTE[dove_()]||(!M.pun?(ANNATE.includes(M.k)?'y':'t'):M.k=='bpm'||M.asse?'k':'y');let ACCESA=-1
-const coloriPunti=n=>{const s=schema();if(n.cs!=s){const T=TINTE[s],f=M.k=='luoghi'?T.a:T.f;n.co=n.br.map(f);n.cs=s}return n.co}
+const coloriPunti=n=>{const s=schema();if(n.cs!=s){const T=TINTE[s],f=M.k=='luoghi'?u=>T.f(G.alb[u].t[0]):T.f;n.co=n.br.map(f);n.cs=s}return n.co}
 // legami e nodi: il tipo ha un colore. Nelle maschere vince il primo che c'è
 const RUOLI={studio:[[3,AZZ],[4,PIN],[8,LIM]],grafica:[[1,PIN],[2,AZZ]],fabbrica:[[1,AMB],[8,AZZ],[4,PIN],[2,VIO]]},RAPPORTI={remix:PIN,produzione:AMB,missaggio:VIO,ospite:LIM,insieme:AZZ,stesso:0}
 const diRuolo=(k,m)=>RUOLI[k]?.find(q=>q[0]&m)?.[1]??0,colL=tp=>schema()=='y'?0:typeof tp=='object'&&tp?Object.entries(RAPPORTI).find(q=>tp[q[0]])?.[1]??0:diRuolo(M.k,tp&mano)
@@ -185,14 +185,14 @@ function brandi(t,i){const lu=new Map(),io=new Set(),me=(x,c,tt)=>{if(!lu.has(x)
   else if(t=='a'){G.br.forEach((b,x)=>{if(b[1]==i){me(x,-1,'own tracks');io.add(x)}});tutti('a',i,AZZ,'with others');tutti('o',i,LIM,'guest');tutti('pr',i,AMB,'produced');const r=RI.get(i);if(r!=null)tutti('r',r,PIN,'remixed')}
   else{const q=facDi(t,i),v=t=='b'?G.buchi[i].d.flatMap(d=>RD.get(d[4])||[]):t=='d'?G.br.flatMap((b,x)=>G.arts[b[1]].d[b[2]][9]==G.edd[i].m?[x]:[]):null;if(v)v.forEach(x=>me(x,-1,''));else if(q)tutti(q[0],q[1],-1,'');for(const x of lu.keys())io.add(x)}
   return{lu,io}}
-function riaccendi(){sentiero();LU=ACC=IO=null;if(!QUI||QUI[0]=='scaletta'||M.k=='percorso'||!PRONTI.has('brani')||!PRONTI.has('schede'))return legame_();const[t,i]=QUI,{lu,io}=brandi(t,i);IO=io;if(M.pun){if(M.k=='luoghi'){LU=new Map();if(t=='a'){LU.set(i,[0,'']);(PER[i]||[]).forEach(([j,,c])=>LU.set(j,[Object.entries(RAPPORTI).find(q=>c[q[0]])?.[1]??0,'worked with']))}else for(const x of io)LU.set(G.br[x][1],[-1,''])}else LU=lu;if(!LU.size)LU=null}
+function riaccendi(){sentiero();LU=ACC=IO=null;if(!QUI||QUI[0]=='scaletta'||M.k=='percorso'||!PRONTI.has('brani')||!PRONTI.has('schede'))return legame_();const[t,i]=QUI,{lu,io}=brandi(t,i);IO=io;if(M.pun){if(M.k=='luoghi'){LU=new Map();for(const x of io)LU.set(G.br[x][6],[-1,''])}else LU=lu;if(!LU.size)LU=null}
   else if(scelto<0&&M.no.length){const C={},ci=f=>{if(C[f])return C[f];const v=valori(f),r=C[f]=new Set();for(const x of io)for(const q of v[x]||[])r.add(q);return r},ms=new Set([...io].map(x=>G.arts[G.br[x][1]].d[G.br[x][2]][9]).filter(Boolean));ACC=new Set();M.no.forEach((n,j)=>{const q=n.t=='d'?0:facDi(n.t,n.i);if(n.t=='d'?ms.has(n.d.m):q&&ci(q[0]).has(q[1]))ACC.add(j)});M.no.forEach((n,j)=>{if('bn'.includes(n.t)&&n.vi.some(q=>ACC.has(q)&&(n.t!='b'||n.d.d.some(d=>(RD.get(d[4])||[]).some(x=>io.has(x))))))ACC.add(j)});if(!ACC.size)ACC=null}
   legame_();sporco=true}
-function legame_(){$('#scheda .leg')?.remove();if(!LU||M.k=='luoghi'&&QUI[0]!='a')return;const c=new Map();for(const[k,tt]of LU.values())if(tt)c.set(tt,[k,(c.get(tt)?.[1]||0)+1]);if(c.size)$('#scheda h1')?.after(E('div',{className:'leg'},...[...c].map(([n,[k,q]])=>E('span',{},bollo(k),n+' '+q))))}
+function legame_(){$('#scheda .leg')?.remove();if(!LU||M.k=='luoghi')return;const c=new Map();for(const[k,tt]of LU.values())if(tt)c.set(tt,[k,(c.get(tt)?.[1]||0)+1]);if(c.size)$('#scheda h1')?.after(E('div',{className:'leg'},...[...c].map(([n,[k,q]])=>E('span',{},bollo(k),n+' '+q))))}
 // dopo un cambio di mappa: la stessa cosa, qui
 function ritrova(){const[t,i]=QUI;if(t=='scaletta')return mostraScaletta(1);if(t=='t'){if(M.k=='brani'&&M.di.has(i)){[scelto,fermo]=M.di.get(i);punto=fermo}else if(M.k=='bpm'&&G.br[i][3]){scelto=0;punto=fermo=M.no[0].br.indexOf(i)}return apriBrano(i)}
   const pari=[t+i];if(t=='e'&&ET[i].x>=0)pari.push('l'+ET[i].x);if(t=='z')pari.push('s'+GE[i].x);if(t=='l'){const e=ET.findIndex(q=>q.x==i);if(e>=0)pari.push('e'+e)}if(t=='s'){const e=GE.findIndex(q=>q.x==i);if(e>=0)pari.push('z'+e)}if(t=='a'&&RI.has(i))pari.push('r'+RI.get(i));if(t=='r'&&G.rem[i].a>=0)pari.push('a'+G.rem[i].a)
-  if(M.k=='luoghi'&&t=='a'){scelto=M.no.findIndex(q=>q.br.includes(i));punto=fermo=scelto<0?-1:M.no[scelto].br.indexOf(i)}else{const c=pari.find(q=>M.ix[q]!=null);scelto=c?M.ix[c]:-1;if(scelto>=0&&VISTE[V].m&&!(M.no[scelto].tt&mano)){const m=VISTE[V].m.find(m=>M.no[scelto].tt&m[1]);if(m)mani(m[1])}}
+  if(M.k=='luoghi'&&t=='u'){scelto=M.no.findIndex(q=>q.br.includes(i));punto=fermo=scelto<0?-1:M.no[scelto].br.indexOf(i)}else{const c=pari.find(q=>M.ix[q]!=null);scelto=c?M.ix[c]:-1;if(scelto>=0&&VISTE[V].m&&!(M.no[scelto].tt&mano)){const m=VISTE[V].m.find(m=>M.no[scelto].tt&m[1]);if(m)mani(m[1])}}
   apri(t,i)}
 const NERO=0xff000000,BUCO=1;let Q,IM,D32,GRIGIO=true,SOPRA=true // falsi quando su g o su t non c'è niente: non serve pulirli né leggerli
 let giriF=0,chiF='' // i legami stanno su un foglio a parte: si ridisegnano solo se cambia il quadro o un filtro
@@ -204,7 +204,7 @@ function inquadra(){if(M.k=='percorso'){z=Math.min(1.5,(largo()?W-462:W-20)/(M.B
 const dentroT=yy=>!T0||yy.some(y=>y>=T0&&y<=T1)
 const LUCI=[['all',()=>1],['rare',(b,d)=>d[7]>0&&d[7]<=60],['most wanted',(b,d)=>d[8]>d[7]&&d[8]>20],['on vinyl',(b,d)=>d[4]],['first edition',(b,d)=>{const e=G.ed[d[9]];return !!(e&&e[1][0]&&e[1].some(q=>q[0]==d[3]&&q[1]&&q[1]==e[1][0][1]))}],['with video',b=>b[5]],['with samples',(b,d)=>G.camp[d[3]]],['remix',b=>b[8]&1],['dub',b=>b[8]&2],['edit',b=>b[8]&4],['vip',b=>b[8]&8],['live',b=>b[8]&16],['instrumental',b=>b[8]&32]];const LUCE_=1;if(HO)LUCI.push(['played',(b,d,t)=>PC.get(t)>=3],['starred',(b,d,t)=>ST.has(t)])
 function filtra(){calcola();giriF++;segna();if(M.k=='percorso')return;const mi=['etichette','persone','brani','bpm'].includes(M.k)?minimo:1,ME=SEL&&M.k=='edizioni'?new Set(G.br.flatMap((b,x)=>SEL[x]?[G.arts[b[1]].d[b[2]][9]]:[])):0;for(const n of M.no){let ok=true
-    if(M.pun){n.po=n.br.map(x=>{if(M.k=='luoghi')return dentroT(anniDi('a',G.arts[x]))&&(!SEL||quanti('a').get(x))?2:0;const b=G.br[x],a=G.arts[b[1]],d=a.d[b[2]];if(a.b<minimo)return 0;return SEL&&!SEL[x]||T0&&!(b[11]>=T0&&b[11]<=T1)?1:2});ok=n.po.some(q=>q==2)||!SEL&&!T0&&n.po.some(Boolean)}
+    if(M.pun){n.po=n.br.map(x=>{if(M.k=='luoghi')return dentroT([G.alb[x].y])&&(!SEL||quanti('u').get(x))?2:0;const b=G.br[x],a=G.arts[b[1]],d=a.d[b[2]];if(a.b<minimo)return 0;return SEL&&!SEL[x]||T0&&!(b[11]>=T0&&b[11]<=T1)?1:2});ok=n.po.some(q=>q==2)||!SEL&&!T0&&n.po.some(Boolean)}
     else{if(n.t=='a')ok=n.d.b>=mi||mi==1&&n.d.v;if(ok&&VISTE[V]?.m)ok=!!(n.tt&mano);if(ok&&T0&&!'pnr'.includes(n.t))ok=dentroT(anniDi(n.t,n.d));if(ok&&SEL){const q=facDi(n.t,n.i);if(q)ok=!!quanti(q[0]).get(q[1]);else if(n.t=='d')ok=ME.has(n.d.m)}}
     n.ok=!!ok}
   if(T0||SEL)M.no.forEach(n=>{if(('npdbr'.includes(n.t)||SEL&&'ls'.includes(n.t)&&!facDi(n.t,n.i))&&!n.vi.some(j=>M.no[j].ok))n.ok=false});if(M.k=='numeri')numeri();sporco=true}
@@ -237,7 +237,7 @@ let volo=null
 // dove va scritto il nome di ogni famiglia: se due si toccano, uno si sposta. Lo usano il disegno e il clic
 let NOF={};function nomiFam(){const k=[M.k,ord_,ox,oy,z,W,H].join();if(NOF.k==k)return NOF;const v=[],h=stretto()?11:15;t.font=h+'px '+FONT;M.c.forEach((c,f)=>{if(!c)return;const w=Math.ceil(t.measureText(G.fam[f]).width),l=w/2+4,x0=c[0]*z+ox;if(x0<0||x0>W)return;const x=Math.max(l+(stretto()?8:118),Math.min(W-l-12,x0)),su=stretto()?78:20,y1=c[1]*z+oy+5,y0=y1<0?y1:Math.max(su,y1)
     for(const d of[0,1,-1,2,-2,3,-3,4,-4]){const y=Math.round(y0+d*(h+7)),b=[x-l,y-h,x+l,y+4];if(d!=-4&&(d<0&&y1>=0&&y<su||v.some(([,,,q])=>q[0]<b[2]&&q[2]>b[0]&&q[1]<b[3]&&q[3]>b[1])))continue;v.push([f,x,y,b]);break}});return NOF={k,v,h}}
-const nomePunto=x=>M.k=='luoghi'?G.arts[x].n:G.br[x][0]
+const nomePunto=x=>M.k=='luoghi'?G.alb[x].n:G.br[x][0]
 function disegnaPunti(F){const no=M.no,s0=Math.max(1,Math.round(M.k=='bpm'?Math.min(z*1.3,6):M.asse?Math.min(z*1.9,9):M.k=='luoghi'?Math.min(z*2,8):Math.min(z*1.7,3+z*.6))),lista=[];POSTI=new Map();let ult=''
   no.forEach((n,i)=>{if(!n.ok)return;const X0=n.x*z+ox,Y0=n.y*z+oy,R=n.r*z+4;if(!volo&&!n.fuori&&(X0+R<0||Y0+R<0||X0-R>W||Y0-R>H))return
     const s=M.k=='brani'&&!M.asse&&s0>1&&(n.t=='m'||z<2.6&&n.br.length<8)?s0-1:s0,q=s>>1,giu=!n.fuori&&(F>=0&&i!=F||famS>=0&&n.f!=famS),co=coloriPunti(n)
@@ -245,9 +245,9 @@ function disegnaPunti(F){const no=M.no,s0=Math.max(1,Math.round(M.k=='bpm'?Math.
       if(si){const k=lu&&lu[0]>=0?lu[0]:co[j],c=tinta(k);if(lu)POSTI.set(n.br[j],[u,w,k,i]);macchia(u-q,w-q,s,s,c);if((SEL||T0||lu||ACCESA>=0)&&!compat&&s<3)macchia(u-1,w-1,3,3,c);if(compat)macchia(u-2,w-2,5,5,c)}else{const c=velo(co[j],LU||ACCESA>=0?.2:o==1||compat?.26:.42);if(c!=ult)g.fillStyle=ult=c;GRIGIO=true;g.fillRect(u-q,w-q,s,s)}
       if(!volo&&(si||M.k=='bpm'&&!compat)&&(z>(M.k=='bpm'?5:M.asse?6:7)||compat||lu&&LU.size<=60)&&(F<0||i==F||compat||lu))lista.push([n.br[j],u,w,q])})
     if(i==F&&punto>=0&&n.pt[punto]){const[x,y]=n.pt[punto],u=Math.round(X0+x*z),w=Math.round(Y0+y*z),b=n.br[punto],de=u>W*.62&&$('#scheda').hidden||u>W-620;t.strokeStyle='#fff';t.lineWidth=1;t.strokeRect(u-q-3.5,w-q-3.5,s+7,s+7);const sc=(a,dy,h,ne)=>{t.font=h+'px '+FONT;scrivi(a,de?u-q-12-t.measureText(a).width:u+q+11,w+dy,h,'l',ne,1)}
-      sc(nomePunto(b),5,14,1);if(M.k=='luoghi')sc(n.d.n,22,11);else{const B=G.br[b],d=G.alb[B[6]];sc(G.arts[B[1]].n+(d.n!='—'?' · '+d.n:'')+(B[11]?' · '+B[11]:''),22,11);if(B[3])sc(B[3]+' bpm'+(B[4]?' · '+B[4]:''),38,11)}}})
+      sc(nomePunto(b),5,14,1);if(M.k=='luoghi'){const q=G.alb[b];sc((q.a<0?'various':G.arts[q.a].n)+(q.y?' · '+q.y:'')+' · '+n.d.n,22,11)}else{const B=G.br[b],d=G.alb[B[6]];sc(G.arts[B[1]].n+(d.n!='—'?' · '+d.n:'')+(B[11]?' · '+B[11]:''),22,11);if(B[3])sc(B[3]+' bpm'+(B[4]?' · '+B[4]:''),38,11)}}})
   // dai brani della cosa scelta ai brani collegati: un filo del colore del legame
-  if(LU&&!volo&&!compat&&QUI){const[a,b]=QUI,o=a=='t'||M.k=='luoghi'?POSTI.get(b):M.k=='brani'&&!M.asse&&M.ix[a+b]!=null?(n=>[Math.round(n.x*z+ox),Math.round(n.y*z+oy),0,M.ix[a+b]])(no[M.ix[a+b]]):null;if(o){t.lineWidth=1;let k=0;for(const[x,q]of POSTI){if(x===b&&a=='t'||a!='t'&&q[3]==o[3]&&M.k!='luoghi'||a=='t'&&LU.get(x)[1]=='same artist'||k++>600)continue;t.strokeStyle=css(q[2]);t.globalAlpha=1;t.beginPath();t.moveTo(o[0]+.5,o[1]+.5);t.lineTo(q[0]+.5,q[1]+.5);t.stroke()}t.strokeStyle='#fff'}}
+  if(LU&&!volo&&!compat&&QUI){const[a,b]=QUI,o=M.k=='luoghi'?null:a=='t'?POSTI.get(b):M.k=='brani'&&!M.asse&&M.ix[a+b]!=null?(n=>[Math.round(n.x*z+ox),Math.round(n.y*z+oy),0,M.ix[a+b]])(no[M.ix[a+b]]):null;if(o){t.lineWidth=1;let k=0;for(const[x,q]of POSTI){if(x===b&&a=='t'||a!='t'&&q[3]==o[3]&&M.k!='luoghi'||a=='t'&&LU.get(x)[1]=='same artist'||k++>600)continue;t.strokeStyle=css(q[2]);t.globalAlpha=1;t.beginPath();t.moveTo(o[0]+.5,o[1]+.5);t.lineTo(q[0]+.5,q[1]+.5);t.stroke()}t.strokeStyle='#fff'}}
   if(M.k=='brani'&&F<0&&!volo&&z>7)for(const i of M.ord){const n=no[i],x=n.x*z+ox,y=(n.y-n.r)*z+oy-6;if(n.ok&&x>0&&x<W&&y>0&&y<H)scrivi(n.d.n,x,y,13,'c',1)}
   if(F>=0&&punto<0&&!no[F].fuori){const n=no[F];scrivi(n.d.n,n.x*z+ox,n.y*z+oy-n.r*z-6,14,'c',1,1)}
   if(M.k=='bpm'){for(let b=60;b<=200;b+=10)scrivi(b+'',(b-60)*7*z+ox,Math.max(18,oy-6),11,'c',0,1);for(let r=0;r<24;r++)scrivi((r>>1)+1+(r&1?'B':'A'),Math.max(W<760?18:118,ox-22),(r+.5)*24*z+oy+4,11,'c');scrivi('no key',Math.max(W<760?18:100,ox-60),(25.5)*24*z+oy+4,11,'l')}
@@ -311,7 +311,7 @@ cv.onpointerup=cv.onpointercancel=e=>{dita.delete(e.pointerId);cv.classList.remo
   let f=scelto<0?famSotto(e.clientX,e.clientY):-1;if(f<0&&scelto<0&&e.pointerType=='touch'&&(M.pun||sotto(e.clientX,e.clientY)<0))f=famSotto(e.clientX,e.clientY,6);if(f>=0){famF=famF==f?-1:f;famS=famF;sopra=-1;sporco=true;return}
   const i=sotto(e.clientX,e.clientY,e.pointerType=='touch'?18:9),pu=punta(i,e.clientX,e.clientY,e.pointerType=='touch')
   if(i<0||M.asse&&pu<0){famF=famS=-1;if(e.pointerType=='touch'){if(e.timeStamp-tocco_<350)inquadra();tocco_=e.timeStamp}return chiudi()}
-  if(M.pun&&pu>=0){fermo=punto=pu;scelto=i;const b=M.no[i].br[pu];return M.k=='luoghi'?apri('a',b):apriBrano(b)}
+  if(M.pun&&pu>=0){fermo=punto=pu;scelto=i;const b=M.no[i].br[pu];return M.k=='luoghi'?apri('u',b):apriBrano(b)}
   if(M.k=='percorso')return vai(CASA[M.no[i].t],M.no[i].t+M.no[i].i);fermo=punto=-1;scegli(i)}
 cv.onpointerleave=()=>{if(sopra>=0){sopra=-1;punto=fermo;sporco=true}}
 function zoom(x,y,k){const n=Math.min(M.pun?30:14,Math.max(.2,z*k));k=n/z;ox=x-(x-ox)*k;oy=y-(y-oy)*k;z=n;sporco=true}
@@ -386,7 +386,7 @@ function apri(tp,i){const d=DATI[tp]?.[i]||{n:M.no[scelto]?.d.n||''},u=[],p=x=>u
   else if(tp=='u'){const T=d.t,B=G.br[T[0]],di=G.arts[B[1]].d[B[2]],ar=uni(T.map(x=>G.br[x][1])),re=uni(T.flatMap(x=>G.br[x][7]||[]));p([d.y||0,conta(d.b,'track','tracks'),durata(T.reduce((s,x)=>s+G.br[x][12],0))].filter(Boolean).join(' · '));u.push(azioni('u',i,d.id?[disco(d.id,'discogs')]:[]),...lista('by',(d.a<0?ar:[d.a,...ar.filter(a=>a!=d.a)]).map(a=>['a'+a,G.arts[a].n])));if(B[9]>=0)u.push(...lista('label',[['e'+B[9],ET[B[9]].n]]));const g=uni(T.flatMap(x=>generi(G.br[x])));u.push(...lista('genre',g.map(q=>['z'+q,GE[q].n])),...lista('remix by',re.map(q=>['r'+q,G.rem[q].n])),...tracce(T,ar.length>1));if(di[7])p(di[7].toLocaleString('en')+' have it · '+di[8].toLocaleString('en')+' want it');if(G.camp[d.id])p('samples: '+G.camp[d.id]);u.push(...edizioni(di[9],di[3],di[4]))}
   else if(tp=='r'){p(conta(d.b,'remix','remixes')+(d.a<0?' · no tracks of their own in library':''));u.push(azioni('r',i,[]));if(d.a>=0)u.push(...lista('their tracks',[['a'+d.a,G.arts[d.a].n]]));u.push(...lista('remixed',leg('remix','a')),...tracce(d.t,1))}
   else if(tp=='e'||tp=='z'){const al=uni(d.t.map(x=>G.br[x][6])),ar={};d.t.forEach(x=>ar[G.br[x][1]]=(ar[G.br[x][1]]||0)+1);p(NOMI[tp]+' · '+conta(d.b,'track','tracks')+' · '+conta(al.length,'album','albums'));u.push(azioni(tp,i,d.x<0?[]:[[tp=='e'?'who releases here':'nearby styles',()=>vai(tp=='e'?'etichette':'stili',(tp=='e'?'l':'s')+d.x)]]));u.push(...lista('artists',Object.entries(ar).sort((a,b)=>b[1]-a[1]).map(([a])=>['a'+a,G.arts[a].n])),...lista('album',al.filter(a=>G.alb[a].n!='—').sort((a,b)=>(G.alb[a].y||9999)-(G.alb[b].y||9999)).map(a=>['u'+a,G.alb[a].n+(G.alb[a].y?' '+G.alb[a].y:'')])))}
-  else if(tp=='c'){const A=G.viste.luoghi.p[i][3];p('country · '+conta(A.length,'artist','artists'));u.push(azioni('c',i,[]),...lista('artists',[...A].sort((a,b)=>G.arts[b].b-G.arts[a].b).map(a=>['a'+a,G.arts[a].n])))}
+  else if(tp=='c'){const A=G.viste.luoghi.p[i][3];const ar=new Map();A.forEach(q=>G.alb[q].a>=0&&ar.set(G.alb[q].a,(ar.get(G.alb[q].a)||0)+1));p('country · '+conta(A.length,'record','records')+' · '+conta(ar.size,'artist','artists'));u.push(azioni('c',i,[]),...lista('artists',[...ar].sort((a,b)=>b[1]-a[1]).map(([a,k])=>['a'+a,G.arts[a].n+(k>1?' · '+k:'')])),...lista('records',[...A].sort((a,b)=>(G.alb[a].y||9999)-(G.alb[b].y||9999)).map(q=>['u'+q,G.alb[q].n+(G.alb[q].y?' · '+G.alb[q].y:'')])))}
   else if(tp=='m'){p('pick a track')}
   else if(tp=='p'){p('playlist · '+conta(d.b,'track','tracks'));u.push(azioni('p',i,[]),...lista('artists',leg('playlist','a')),...lista('tracks',d.t.map(x=>[0,G.br[x][0],()=>vaiBrano(x)])))}
   mostra(d.n,u);segna()}
@@ -453,7 +453,7 @@ function applica(h,primo){if(aspetta(()=>applica(h,primo),...perIndirizzo(h))){i
     if(!stessa){QUI=null;ord_=o;vista(k)}
     const mm=VISTE[k].m?.find(q=>cod(q[0])==uno('mano'));if(mm)mani(mm[1]);else if(VISTE[k].m)mani(VISTE[k].m[0][1])
     if(t=='scaletta'){SC=uni(Q.filter(q=>q[0]=='s').map(q=>trova('t',q[1].split(':').map(dec))).filter(x=>x>=0&&G.br[x][3]));DOPPIO=!!uno('doppio');if(SC.length)mostraScaletta(!stessa||prima!='scaletta');else chiudi()}
-    else if(i<0)chiudi();else if(!stessa||prima!=[t,i]+''){if(t=='t')vaiBrano(i);else if(M.k=='luoghi'&&t=='a'){scelto=M.no.findIndex(q=>q.br.includes(i));punto=fermo=scelto<0?-1:M.no[scelto].br.indexOf(i);apri('a',i)}else vai(M.k,t+i)}
+    else if(i<0)chiudi();else if(!stessa||prima!=[t,i]+''){if(t=='t')vaiBrano(i);else if(M.k=='luoghi'&&t=='u'){scelto=M.no.findIndex(q=>q.br.includes(i));punto=fermo=scelto<0?-1:M.no[scelto].br.indexOf(i);apri('u',i)}else vai(M.k,t+i)}
     {const c=uno('color')=='type'&&!M.pun?'t':Object.keys(TINTE).find(q=>TINTE[q].n==uno('color')&&(M.pun?M.k!='luoghi'||TINTE[q].a:q=='y'));if(c&&M.no.length)SCELTE[dove_()]=c;else delete SCELTE[dove_()];giriF++;legenda()}tempo();disegnaTempo();soglia();if(scelto>=0)accendi(M.no[scelto])}
   }finally{FERMO_=0;DOVE=indirizzo();if(primo)scrivi_('replaceState',intero(DOVE))}}
 addEventListener('popstate',()=>applica(EN_DENTRO(location.hash)))
