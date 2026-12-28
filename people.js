@@ -18,7 +18,7 @@ DATI.h=PE;Object.defineProperty(DATI,'y',{get:dy,enumerable:true});Object.assign
 const TIPI_=[['all',63],['together',1],['guests',2],['same person',32]],BIT={insieme:1,ospite:2,produzione:4,remix:8,missaggio:16,stesso:32}
 Object.assign(PK,{d:'who worked with whom, and who is behind the records',m:TIPI_});BK.d='who signs my records but is not in the library'
 {const via=[...VECCHIE,BK],nuove=CRED.map((g,i)=>({k:SL[i],d:g,cr:1,m:[['all',-1]]})),v=[...VISTE.filter(q=>!via.includes(q)),...via,...nuove];[...via,...nuove].forEach(q=>q.via=1);VISTE.splice(0,VISTE.length,...v)
- $('#viste').replaceChildren(...VISTE.map((q,k)=>E('button',{textContent:q==PK?'people':q.k,title:q.d,hidden:!!q.via,onclick:()=>vista(k)})))}
+ $('#viste').replaceChildren(...VISTE.map((q,k)=>E('button',{textContent:EN(q.k),title:q.d,hidden:!!q.via,onclick:()=>vista(k)})))}
 const eVecchia=k=>VECCHIE.findIndex(v=>v.k==k),credito=k=>SL.includes(k),people=()=>M&&(M.k==PK.k||M.k==BK.k||credito(M.k))
 const nuova=(k,m='')=>{const i=eVecchia(k);return i==0?/^(master|tutti|all)$/.test(m)?'mastering':m=='mix'?'mixing':'cutting':i==1?/^(foto|photo)$/.test(m)?'photo':'artwork':'remixing'}
 // ---- colori. In una mappa di ruolo dicono cos'altro fa quella persona per quell'artista: bianco solo questo, se no il colore dell'altro mestiere
@@ -105,7 +105,7 @@ $('#q').addEventListener('focus',()=>quando(IX,()=>{if($('#q').value)$('#q').oni
 addEventListener('keydown',e=>{if(e.key!='ArrowRight'&&e.key!='ArrowLeft'||e.metaKey||e.ctrlKey||e.altKey||/^(SELECT|INPUT|TEXTAREA)$/.test(e.target.tagName))return;e.stopImmediatePropagation();const v=VISTE.flatMap((q,i)=>q.via?[]:[i]),k=people()?VISTE.indexOf(PK):Math.max(0,V);vista(v[(v.indexOf(k)+(e.key=='ArrowRight'?1:-1)+v.length)%v.length])},true)
 // ---- indirizzi: #people, #people.mastering/h/Nome. Quelli vecchi (#studio?mano=mix, #persone/a/…) si aprono ancora
 const NL_='not-in-library'
-function traduci(h){h=h.replace(/^#/,'');const j=h.search(/\?[a-z]+=/);let[v,...r]=(j<0?h:h.slice(0,j)).split('/'),q=j<0?[]:h.slice(j+1).split('&');const ma=dec(q.find(s=>s.startsWith('mano='))?.slice(5)||''),senza=()=>q=q.filter(s=>!s.startsWith('mano=')),s=/^people(\.|$)/.test(v)?v.slice(7):null,i=['studio','grafica','remix'].indexOf(v)
+function traduci(h){h=h.replace(/^#/,'');const j=h.search(/\?[a-z]+=/);let[v,...r]=(j<0?h:h.slice(0,j)).split('/'),q=j<0?[]:h.slice(j+1).split('&');const ma=dec(q.find(s=>s.startsWith('mano='))?.slice(5)||''),senza=()=>q=q.filter(s=>!s.startsWith('mano=')),s=/^(people(\.|$)|persone\.)/.test(v)?v.split('.').slice(1).join('.'):null,i=['studio','grafica','remix'].indexOf(v)
   if(s!=null){const t=TIPI_.find(t=>slug(t[0])==s);senza();if(t&&t[1]!=63)q.push('mano='+cod(t[0]));v=credito(s)?s:s==NL_?BK.k:PK.k}else if(v=='persone')v=PK.k;else if(v=='buchi')v=BK.k;else if(i>=0){v=nuova(VECCHIE[i].k,ma);senza()}
   return{v,t:r[0]||'',n:r.slice(1),h:[v,...r].join('/')+(q.length?'?'+q.join('&'):'')}}
 const applica0=applica;applica=function(h,primo){const q=traduci(h),f=[...file(q.v),...(q.v!='percorso'&&q.t&&'higb'.includes(q.t)?[IX]:[])];if(f.length&&aspetta(()=>applica(h,primo),...f,...TUTTO,...perIndirizzo('#'+q.h))){if(primo)FERMO_=1;return}

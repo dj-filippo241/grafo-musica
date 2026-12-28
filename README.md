@@ -1,6 +1,6 @@
 # grafo-musica
-24.672 brani, 6.600 artisti, 745 etichette, chi li ha mixati, masterizzati e incisi su lacca. Un bit di colore.
+24,672 tracks, 6,600 artists, 2,400 labels, and who mixed them, mastered them and cut the lacquers. Colors show what position does not.
 
-Pagina: https://dj-filippo241.github.io/grafo-musica/
+Page: https://dj-filippo241.github.io/grafo-musica/
 
-Dati di dischi, etichette e crediti: [Discogs](https://www.discogs.com). Questa pagina usa l'API di Discogs ma non è affiliata né approvata da Discogs.
+Record, label and credit data: [Discogs](https://www.discogs.com). This page uses the Discogs API but is not affiliated with, sponsored or endorsed by Discogs.
