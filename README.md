@@ -1,5 +1,5 @@
 # grafo-musica
-24,747 tracks, 6,600 artists, 2,400 labels, and who mixed them, mastered them and cut the lacquers. Colors show what position does not.
+24,741 tracks, 6,600 artists, 2,400 labels, and who mixed them, mastered them and cut the lacquers. Colors show what position does not.
 
 Page: https://dj-filippo241.github.io/grafo-musica/
 
